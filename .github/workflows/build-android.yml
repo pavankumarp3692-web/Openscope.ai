@@ -27,7 +27,10 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install project packages
-        run: npm install --include=dev
+        run: |
+          npm install --include=dev
+          npm install --save-dev typescript
+
 
       - name: Create Android project
         run: |

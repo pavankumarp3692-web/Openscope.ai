@@ -50,5 +50,5 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           
-      - name: Install project packages
-        run: npm install
+      -       - name: Install project packages
+        run: npm install --include=dev

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://aivstudio-7yakgf2d.manus.space/sitemap.xml

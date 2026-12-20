@@ -1,3 +1,4 @@
+
 name: Build OpenScope Android APK
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
+
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -23,16 +25,19 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Install project packages
         run: npm install
 
       - name: Create Android project
-        env:
-          OPENSCOPE_SERVER_URL: ${{ vars.OPENSCOPE_SERVER_URL }}
         run: |
-          if [ -z "$OPENSCOPE_SERVER_URL" ]; then
-            echo "Set the GitHub repository variable OPENSCOPE_SERVER_URL to your deployed HTTPS Render URL."
+          if [ -z "${{ vars.OPENSCOPE_SERVER_URL }}" ]; then
+            echo "Set the repository variable OPENSCOPE_SERVER_URL first."
             exit 1
           fi
           npx cap add android
@@ -40,7 +45,9 @@ jobs:
 
       - name: Build debug APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -49,3 +56,4 @@ jobs:
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+          

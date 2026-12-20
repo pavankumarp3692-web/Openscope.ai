@@ -39,28 +39,70 @@ app.post('/api/write', async (req, res) => {
   else if (++current.count > 5) return res.status(429).json({ error: 'Writing limit reached. Please wait a minute and try again.' });
 
   const checked = validateWritingInput(req.body);
-  if (checked.error) return res.status(400).json({ error: checked.error });
-  const baseUrl = process.env.MANUS_API_URL;
-  const apiKey = process.env.MANUS_API_KEY;
-  if (!baseUrl || !apiKey) return res.status(503).json({ error: 'AI writing is not configured on this server.' });
-  try {const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+  
+  try {
+    const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
+
     const upstream = await fetch(endpoint, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ model: 'gemini-3.8-flash', messages: makeWritingMessages(checked.value), max_tokens: checked.value.maxTokens }),
-      signal: AbortSignal.timeout(45_000)
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        Accept: 'application/json'
+      },
+      body: JSON.stringify({
+        model: 'gemini-3.8-flash',
+        messages: makeWritingMessages(checked.value),
+        max_tokens: checked.value.maxTokens
+      }),
+      signal: AbortSignal.timeout(45000)
     });
-    if (!upstream.ok) return res.status(502).json({ error: 'The writing service could not complete this request. Please try again.' });
-    const data = await upstream.json();
+
+    const responseBody = await upstream.text();
+
+    if (!upstream.ok) {
+      console.error('Gemini API error:', upstream.status, responseBody.slice(0, 2000));
+      return res.status(502).json({
+        error: 'Gemini API error. Check server logs.'
+      });
+    }
+
+    const data = JSON.parse(responseBody);
     const text = data?.choices?.[0]?.message?.content;
-    if (typeof text !== 'string' || !text.trim()) return res.status(502).json({ error: 'The writing service returned no text. Please try again.' });
-    if (isAdultContent(checked.value.topic, text)) return res.status(422).json({ error: 'This request may involve adult content, which OpenScope does not display. Try a different topic.' });
-    res.json({ text: text.trim(), format: checked.value.format, mode: checked.value.mode });
+
+    if (typeof text !== 'string' || !text.trim()) {
+      console.error('Gemini returned no text:', responseBody.slice(0, 2000));
+      return res.status(502).json({
+        error: 'The writing service returned no text.'
+      });
+    }
+
+    if (isAdultContent(checked.value.topic, text)) {
+      return res.status(422).json({
+        error: 'This request may involve adult content.'
+      });
+    }
+
+    res.json({
+      text: text.trim(),
+      format: checked.value.format,
+      mode: checked.value.mode
+    });
+
   } catch (error) {
-    const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-    res.status(timedOut ? 504 : 502).json({ error: timedOut ? 'Writing took too long. Please try again.' : 'The writing service is temporarily unavailable.' });
+    console.error('AI writing failed:', error.message);
+
+    const timedOut =
+      error?.name === 'TimeoutError' ||
+      error?.name === 'AbortError';
+
+    res.status(timedOut ? 504 : 502).json({
+      error: timedOut
+        ? 'Writing took too long. Please try again.'
+        : 'The writing service is temporarily unavailable.'
+    });
   }
-});
+  
 
 function cleanQuery(value) {
   return String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);

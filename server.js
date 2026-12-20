@@ -43,12 +43,11 @@ app.post('/api/write', async (req, res) => {
   const baseUrl = process.env.MANUS_API_URL;
   const apiKey = process.env.MANUS_API_KEY;
   if (!baseUrl || !apiKey) return res.status(503).json({ error: 'AI writing is not configured on this server.' });
-  try {
-    const endpoint = `${baseUrl.replace(/\/+$/, '')}/v1/chat/completions`;
+  try {const endpoint = `${baseUrl.replace(/\/+$/, '')}/chat/completions`;
     const upstream = await fetch(endpoint, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ model: 'gemini-3.5-flash-lite', messages: makeWritingMessages(checked.value), max_tokens: checked.value.maxTokens }),
+      body: JSON.stringify({ model: 'gemini-3.8-flash', messages: makeWritingMessages(checked.value), max_tokens: checked.value.maxTokens }),
       signal: AbortSignal.timeout(45_000)
     });
     if (!upstream.ok) return res.status(502).json({ error: 'The writing service could not complete this request. Please try again.' });

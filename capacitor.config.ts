@@ -1,6 +1,6 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
-const serverUrl = process.env.OPENSCOPE_SERVER_URL || 'https://YOUR-OPENSCOPE-SERVICE.onrender.com';
+const serverUrl = process.env.OPENSCOPE_SERVER_URL || 'https://openscope-ai.onrender.com';
 
 const config: CapacitorConfig = {
   appId: 'com.openscope.app',

@@ -26,6 +26,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
+      - name: Install project packages
+        run: npm install --include=dev
 
       - name: Create Android project
         run: |
@@ -50,5 +52,3 @@ jobs:
           if-no-files-found: error
           retention-days: 14
           
-      -       - name: Install project packages
-        run: npm install --include=dev
